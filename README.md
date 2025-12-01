@@ -7,6 +7,7 @@
 Web上で、自分好みの服装をしている人を見つけられて、かつその人が服を選んでくれるサービスがあったらなと思い作成。
 
 # ③アプリのデプロイURL
+https://renren-geek.github.io/stylist-match/
 
 # ④アプリのログイン用IDまたはPassword（ある場合）
 無し
