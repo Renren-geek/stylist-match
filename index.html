@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Stylist Match</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-100 via-slate-50 to-slate-200 flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl px-4 pt-4 pb-5">
+    <!-- ヘッダー -->
+    <header class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-base">
+          S
+        </div>
+        <div class="font-semibold text-sm tracking-[0.15em] uppercase text-slate-800">
+          Stylist Match
+        </div>
+      </div>
+      <div class="text-[11px] text-right text-slate-500">
+        マッチ中のスタイリスト
+        <span class="font-bold text-indigo-600 text-sm" id="matchCount">0</span>人
+      </div>
+    </header>
+
+    <p class="text-xs text-slate-600 mb-3">
+      気になるスタイリストを選ぶと、あなたに似合うコーデを一緒に考えてくれるよ！
+    </p>
+
+    <!-- カード -->
+    <main>
+      <section id="card" class="bg-slate-50 rounded-2xl p-2.5">
+        <!-- 写真 -->
+        <div class="relative h-64 rounded-2xl overflow-hidden bg-slate-200 mb-2">
+          <img id="stylistImage" src="" alt="stylist" class="w-full h-full object-cover">
+          <div class="absolute left-2.5 top-2.5 px-2.5 py-1 rounded-full bg-slate-900/80 text-[11px] text-slate-100 flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-slate-100/15 flex items-center justify-center text-[10px]">★</span>
+            今日のおすすめ
+          </div>
+        </div>
+
+        <!-- テキスト-->
+        <div class="px-1.5 pb-1">
+          <div class="flex items-baseline justify-between gap-3 mb-1">
+            <div>
+              <div id="stylistName" class="text-lg font-bold tracking-wide text-slate-900">
+                名前
+              </div>
+              <div id="stylistMeta" class="text-[11px] text-slate-500">
+                ショップ / 年齢
+              </div>
+            </div>
+            <div id="stylistExperience" class="text-[11px] text-slate-500 whitespace-nowrap">
+              スタイリスト歴
+            </div>
+          </div>
+
+          <div id="stylistTags" class="flex flex-wrap gap-1.5 mb-1.5"></div>
+
+          <p id="stylistBio" class="text-[12px] leading-relaxed text-slate-700">
+            スタイリスト紹介文
+          </p>
+        </div>
+      </section>
+
+      <!-- ボタン -->
+      <div class="grid grid-cols-2 gap-2.5 mt-3">
+        <button
+          id="btnSkip"
+          class="text-[13px] font-semibold rounded-full py-2.5 bg-slate-100 text-slate-700 active:translate-y-[1px] active:shadow-none shadow-sm transition">
+          うーーーん
+        </button>
+        <button
+          id="btnLike"
+          class="text-[13px] font-semibold rounded-full py-2.5 bg-indigo-600 text-slate-50 active:translate-y-[1px] active:shadow-none shadow-lg transition">
+          この人がいい♡
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="toast"
+    class="fixed left-1/2 -translate-x-1/2 bottom-4 px-3.5 py-2 rounded-full bg-slate-900 text-slate-50 text-xs flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-200 z-50">
+    <span id="toastIcon">🎉</span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // --- スタイリストデータ（ひろさん、ゆうじさん、としさん） ---
+    const stylists = [
+      {
+        id: "m1",
+        name: "Hiro",
+        shop: "原宿 / select shop",
+        age: 35,
+        experience: "スタイリスト歴15年",
+        styles: ["きれいめカジュアル", "ワイドパンツ", "ブラックベース"],
+        image: "img/hiro.png",
+        bio: "「シンプルだけど一味違う」をテーマに、モノトーン＋1色で組むコーデが得意です。"
+      },
+      {
+        id: "m2",
+        name: "Yuji",
+        shop: "新宿 / street brand",
+        age: 40,
+        experience: "スタイリスト歴20年",
+        styles: ["ストリート", "スニーカー", "オーバーサイズ"],
+        image: "img/yuji.png",
+        bio: "ストリート寄りでも子どもっぽくならないよう、サイズ感と色数を絞った提案を心掛けています。"
+      },
+      {
+        id: "m3",
+        name: "Toshi",
+        shop: "赤坂 / department store",
+        age: 30,
+        experience: "スタイリスト歴10年",
+        styles: ["ジャケパン", "オフィスカジュアル", "ミニマル"],
+        image: "img/toshi.png",
+        bio: "仕事後の飲み会にもそのまま行ける、大人めカジュアルなジャケパンスタイルが得意です。"
+      }
+    ];
+
+    const STORAGE_KEY = "stylist_matches";
+
+    const imgEl = document.getElementById("stylistImage");
+    const nameEl = document.getElementById("stylistName");
+    const metaEl = document.getElementById("stylistMeta");
+    const expEl = document.getElementById("stylistExperience");
+    const tagsEl = document.getElementById("stylistTags");
+    const bioEl = document.getElementById("stylistBio");
+    const matchCountEl = document.getElementById("matchCount");
+
+    const btnSkip = document.getElementById("btnSkip");
+    const btnLike = document.getElementById("btnLike");
+
+    const toastEl = document.getElementById("toast");
+    const toastTextEl = document.getElementById("toastText");
+    const toastIconEl = document.getElementById("toastIcon");
+
+    let currentIndex = 0;
+    let matches = loadMatches();
+
+    // --- localStorageの読み込み ---
+    function loadMatches() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMatches() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
+    }
+
+    function updateMatchCount() {
+      matchCountEl.textContent = matches.length;
+    }
+
+    // マッチ情報リセット
+    function resetMatches() {
+      matches = [];
+      saveMatches();
+      updateMatchCount();
+    }
+
+    // カード
+    function renderCard() {
+      const stylist = stylists[currentIndex];
+      imgEl.src = stylist.image;
+      imgEl.alt = stylist.name;
+      nameEl.textContent = stylist.name;
+      metaEl.textContent = `${stylist.shop} / ${stylist.age}歳`;
+      expEl.textContent = stylist.experience;
+
+      tagsEl.innerHTML = "";
+      stylist.styles.forEach((style, idx) => {
+        const tag = document.createElement("span");
+        tag.textContent = style;
+        tag.className =
+          "px-2 py-0.5 rounded-full text-[11px] " +
+          (idx === 0
+            ? "bg-indigo-50 text-indigo-600 font-semibold"
+            : "bg-slate-200 text-slate-700");
+        tagsEl.appendChild(tag);
+      });
+
+      bioEl.textContent = stylist.bio;
+    }
+
+    // Toast
+    let toastTimer = null;
+    function showToast(message, icon = "🎉") {
+      toastTextEl.textContent = message;
+      toastIconEl.textContent = icon;
+      toastEl.classList.remove("opacity-0", "pointer-events-none", "translate-y-0");
+      toastEl.classList.add("opacity-100", "-translate-y-1");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("opacity-0", "pointer-events-none", "translate-y-0");
+        toastEl.classList.remove("opacity-100", "-translate-y-1");
+      }, 1700);
+    }
+
+    // 次へ（最後まで行ったらリセット）
+    function goNext(fromLike = false) {
+      currentIndex++;
+
+      if (currentIndex >= stylists.length) {
+        if (!fromLike) {
+          showToast("今日のおすすめスタイリストは以上！最初に戻るよ。", "✨");
+          resetMatches();  // ★ ここで localStorage を0に戻す
+        }
+        currentIndex = 0;
+      }
+
+      renderCard();
+    }
+
+    // ボタン
+    btnSkip.addEventListener("click", () => goNext(false));
+    btnLike.addEventListener("click", () => {
+      const stylist = stylists[currentIndex];
+
+      if (!matches.includes(stylist.id)) {
+        matches.push(stylist.id);
+        saveMatches();
+        updateMatchCount();
+        showToast(`${stylist.name} さんとマッチ！`);
+      } else {
+        showToast(`${stylist.name} さんとは既にマッチ済み！`);
+      }
+
+      goNext(true);
+    });
+
+    // 初期表示
+    updateMatchCount();
+    renderCard();
+  </script>
+</body>
+</html>
